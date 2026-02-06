@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Face Recognition Attendance Dashboard</title>
+
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial;background:#f4f6f8;margin:0}
+header{background:#1e90ff;color:white;padding:20px;text-align:center;font-size:24px}
+.container{padding:20px;max-width:1000px;margin:auto}
+.box{background:white;padding:15px;margin-bottom:20px;border-radius:8px}
+input,button{width:100%;padding:10px;margin-top:8px}
+button{background:#1e90ff;color:white;border:none;cursor:pointer}
+button:hover{background:#0b70d4}
+.danger{background:#e53935}
+.list{background:#fafafa;padding:10px;min-height:120px;border:1px solid #ccc}
+</style>
+</head>
+
+<body>
+
+<header>Face Recognition Attendance Dashboard</header>
+
+<div class="container">
+
+<!-- ADD -->
+<div class="box">
+<h3>Add Student</h3>
+<input id="name" placeholder="Student Name">
+<input id="phone" placeholder="Parent Phone">
+<input id="email" placeholder="Parent Email">
+<input id="photo" type="file">
+<button onclick="addStudent()">Add Student</button>
+</div>
+
+<!-- LIST -->
+<div class="box">
+<h3>Students (<span id="count">0</span>)</h3>
+<input id="search" placeholder="Search" onkeyup="filterStudents()">
+<div id="students" class="list"></div>
+</div>
+
+<!-- UPDATE / DELETE -->
+<div class="box">
+<h3>Manage Student</h3>
+<input id="updateName" placeholder="Student Name">
+<input id="newPhone" placeholder="New Parent Phone">
+<input id="newEmail" placeholder="New Parent Email">
+<button onclick="updateStudent()">Update Student</button>
+<hr>
+<input id="deleteName" placeholder="Student Name">
+<button class="danger" onclick="deleteStudent()">Delete Student</button>
+</div>
+
+<!-- ATTENDANCE -->
+<div class="box">
+<h3>Attendance</h3>
+<input id="lecture" placeholder="Lecture Name">
+<button onclick="startAttendance(this)">Start Attendance</button>
+</div>
+
+</div>
+
+<script>
+let allStudents = [];
+
+function loadStudents(){
+    fetch("/students")
+        .then(r => r.json())
+        .then(data => {
+            allStudents = data;
+            count.innerText = data.length;
+            students.innerHTML = data.map(n => "• " + n).join("<br>");
+        });
+}
+
+function addStudent(){
+    let fd = new FormData();
+    fd.append("name", name.value.trim());
+    fd.append("phone", phone.value.trim());
+    fd.append("email", email.value.trim());
+    fd.append("photo", photo.files[0]);
+
+    fetch("/add_student", { method:"POST", body:fd })
+        .then(r => r.text())
+        .then(alert)
+        .then(loadStudents);
+}
+
+function updateStudent(){
+    let fd = new FormData();
+    fd.append("name", updateName.value.trim());
+    fd.append("phone", newPhone.value.trim());
+    fd.append("email", newEmail.value.trim());
+
+    fetch("/update_student", { method:"POST", body:fd })
+        .then(r => r.text())
+        .then(alert)
+        .then(loadStudents);
+}
+
+function deleteStudent(){
+    fetch("/delete_student", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ name: deleteName.value.trim() })
+    })
+    .then(r => r.json())
+    .then(res => {
+        alert(res.message);
+        loadStudents();
+    });
+}
+
+function startAttendance(btn){
+    let fd = new FormData();
+    fd.append("lecture", lecture.value.trim());
+
+    btn.disabled = true;
+    fetch("/start-attendance", { method:"POST", body:fd })
+        .then(r => r.json())
+        .then(res => alert(res.message));
+}
+
+loadStudents();
+</script>
+
+</body>
+</html>
